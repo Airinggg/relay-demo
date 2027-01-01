@@ -1,0 +1,18 @@
+<!doctype html><html lang="ja"><meta charset=utf-8><meta name="robots" content="noindex,nofollow,noarchive"><meta name=referrer content=no-referrer><meta name=viewport content="width=device-width,initial-scale=1"><title>Design preview</title>
+<style>body{font:17px/1.7 system-ui;background:#f1f6ff;color:#122848;margin:15vh auto;padding:24px;max-width:460px}</style>
+<body><h1>デザインプレビュー</h1><p id="note">共有されたリンクを末尾まで含めて開いてください。</p>
+<script>
+(async()=>{
+const s=location.hash.slice(1), note=document.getElementById('note');
+if(!/^[A-Za-z0-9_-]{43}$/.test(s))return;
+try{
+note.textContent='読み込み中…';
+const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
+const response=await fetch('./content.bin',{cache:'no-store',referrerPolicy:'no-referrer'});
+if(!response.ok)throw Error();
+const buf=new Uint8Array(await response.arrayBuffer());
+const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
+document.open(); document.write(new TextDecoder().decode(data));document.close();
+}catch(e){note.textContent='表示できませんでした。共有リンクをご確認ください。'}
+})();
+</script></body></html>
