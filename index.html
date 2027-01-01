@@ -8,9 +8,11 @@ if(!/^[A-Za-z0-9_-]{43}$/.test(s))return;
 try{
 note.textContent='読み込み中…';
 const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0)),'AES-GCM',false,['decrypt']);
-const response=await fetch('./content.bin',{cache:'no-store',referrerPolicy:'no-referrer'});
-if(!response.ok)throw Error();
-const buf=new Uint8Array(await response.arrayBuffer());
+const pieces=await Promise.all(Array.from({length:19},async(_,i)=>{
+const r=await fetch('./p'+i+'.bin',{referrerPolicy:'no-referrer'});
+if(!r.ok)throw Error();return r.arrayBuffer();
+}));
+const buf=new Uint8Array(await new Blob(pieces).arrayBuffer());
 const data=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12));
 document.open(); document.write(new TextDecoder().decode(data));document.close();
 }catch(e){note.textContent='表示できませんでした。共有リンクをご確認ください。'}
